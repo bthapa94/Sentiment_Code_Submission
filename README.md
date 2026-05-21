@@ -1,5 +1,5 @@
 # Earnings Call Sentiment & Financial Predictors of Class-Action Lawsuits
-### A Multi-Panel Machine-Learning Classification Framework
+### Analyst questions and the likelihood of class-action lawsuits: A machine learning approach
 
 ---
 
