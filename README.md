@@ -11,8 +11,8 @@ This project classifies whether a firm is subject to a securities class-action (
 - **Firm-level financial variables** (size, leverage, accruals, returns, etc.)
 
 Six analyses are structured as self-contained panels, each producing a labelled Excel workbook.
-The revised results reported in the paper (Tables 3, 4, 5, 7 and 8, Figures 2 to 4, and Appendix VIII)
-are produced by `paper_replication.ipynb`.
+All results reported in the paper (Tables 1 to 9, Figures 2 to 4, and Appendices II to VIII) are
+produced by `paper_replication.ipynb`.
 
 ---
 
@@ -21,7 +21,7 @@ are produced by `paper_replication.ipynb`.
 ```
 .
 ├── earnings_call_analysis.ipynb   # Main notebook (all panels)
-├── paper_replication.ipynb        # Revised results reported in the paper
+├── paper_replication.ipynb        # All results reported in the paper
 ├── paper_replication.py           # Same code as paper_replication.ipynb, as a Python script
 ├── requirements.txt               # Package versions
 ├── README.md                      # This file
@@ -38,7 +38,10 @@ are produced by `paper_replication.ipynb`.
     ├── Replication_Results.xlsx   # Tables from paper_replication
     ├── Figure2_ROC.png / .pdf
     ├── Figure3_PR.png / .pdf
-    └── Figure4_SHAP.png / .pdf
+    ├── Figure4_SHAP.png / .pdf
+    ├── AppendixII_ROC_Analysts.png / .pdf
+    ├── AppendixII_ROC_Executives.png / .pdf
+    └── AppendixVII_PR_Imbalance.png / .pdf
 ```
 
 ---
@@ -137,6 +140,12 @@ AdaBoost is compared with Gradient Boosting, Histogram Gradient Boosting, XGBoos
 
 The natural CA rate in the sample is approximately 50%. The robustness analysis re-samples the dataset to achieve 5%, 10%, and 15% positive rates (using undersampling of negatives or oversampling of positives where necessary) and re-runs the full benchmark using **Balanced Accuracy** as the primary metric.
 
+In `paper_replication.ipynb` (Table 9, Appendices VI and VII), only the training folds are re-sampled; the test folds keep the 50/50 composition of the matched sample, and folds are grouped by `companyid`.
+
+### Descriptive Tables
+
+Tables 1 and 2 and the "after matching" columns of Appendix IV use the 672 matched firms. Appendix III and the "before matching" columns of Appendix IV use all firms in `Financials.csv`. Appendix II plots ROC curves of the LM and FinBERT scores across all thresholds.
+
 ---
 
 ## Outputs per Panel Workbook
@@ -172,14 +181,24 @@ The **Replication workbook** (`Replication_Results.xlsx`) includes:
 
 | Sheet | Contents |
 |-------|----------|
+| `Table1_PanelA`, `Table1_PanelB` | Sample by year and by industry |
+| `Table2_executives`, `Table2_analysts` | Descriptive statistics of the sentiment variables |
+| `AppendixIII` | Summary statistics of the control variables |
+| `AppendixIV` | Covariate balance before and after matching |
 | `Table3` | Accuracy, precision, recall and F1 of the LM and FinBERT labels |
 | `Table4` | Welch t-tests of analyst and executive sentiment |
+| `AppendixII` | ROC-AUC of the LM and FinBERT scores |
 | `Table5` | AdaBoost results, Panels A to D |
+| `AppendixV`, `AppendixV_all_models` | All classifiers by panel (compliant models, and all models) |
+| `Table6`, `Table6_all_importances` | Top five features by permutation importance, and all importances |
 | `Figures2_3_AUC` | ROC-AUC and PR-AUC by panel |
 | `Table7` | Nested cross-validation results |
 | `Table7_feature_selection` | How often each feature is selected across the 25 folds |
 | `Table8` | Paired comparisons, Panels A and B |
 | `Table8A_folds`, `Table8B_folds` | Fold-level results behind Table 8 |
+| `Table9` | AdaBoost across class-imbalance scenarios |
+| `AppendixVI`, `AppendixVI_all_models` | All classifiers across class-imbalance scenarios |
+| `AppendixVII_PR_AUC` | PR-AUC of AdaBoost by imbalance scenario |
 | `AppendixVIII` | Alternative boosting methods |
 | `Figure4_quartiles` | Predicted lawsuit probability by quartile of the analyst LM measures |
 
@@ -223,7 +242,7 @@ Key parameters in **Section 4** of the notebook:
 | `USE_RANDOMIZED` | True | RandomizedSearchCV vs GridSearchCV |
 | `N_ITER_SEARCH` | 30 | Iterations for RandomizedSearchCV |
 
-In `paper_replication.ipynb`, `K` = 5 and `SEED` = 42; the nested search uses n_iter = 20.
+In `paper_replication.ipynb`, `K` = 5, `SEED` = 42 and `OVERFIT_THRESHOLD` = 0.15; the nested search uses n_iter = 20. A full run takes about 30 to 45 minutes.
 
 ---
 
@@ -253,10 +272,13 @@ In `paper_replication.ipynb`, `K` = 5 and `SEED` = 42; the nested search uses n_
 |---|---------|-------------|
 | 0 | Setup | Package installs and version check |
 | 1 | Data | Load sentiment sheets and financials, drop flagged companies |
-| 2 | Tables 3 and 4 | Sentiment label performance and Welch t-tests |
-| 3 | Table 5 | AdaBoost, Panels A to D |
-| 4 | Figures 2 and 3 | ROC and precision–recall curves |
-| 5 | Tables 7 and 8 | Nested and repeated cross-validation, corrected t-tests |
-| 6 | Appendix VIII | Alternative boosting methods |
-| 7 | Figure 4 | SHAP values for the Panel C model |
-| 8 | Save results | Write `Replication_Results.xlsx` |
+| 2 | Tables 1 and 2, Appendices III and IV | Sample description, descriptive statistics, covariate balance |
+| 3 | Tables 3 and 4, Appendix II | Sentiment label performance, Welch t-tests, sentiment ROC curves |
+| 4 | Table 5 and Appendix V | AdaBoost, Panels A to D; all classifiers by panel |
+| 5 | Table 6 | Permutation feature importance |
+| 6 | Figures 2 and 3 | ROC and precision–recall curves |
+| 7 | Tables 7 and 8 | Nested and repeated cross-validation, corrected t-tests |
+| 8 | Table 9, Appendices VI and VII | Class-imbalance scenarios |
+| 9 | Appendix VIII | Alternative boosting methods |
+| 10 | Figure 4 | SHAP values for the Panel C model |
+| 11 | Save results | Write `Replication_Results.xlsx` |
