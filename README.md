@@ -206,3 +206,4 @@ A full run takes about 30 to 45 minutes. Progress messages are printed for the l
 | 9 | Appendix VIII | Alternative boosting methods |
 | 10 | Figure 4 | SHAP values for the Panel C model |
 | 11 | Save results | Write `Replication_Results.xlsx` |
+
