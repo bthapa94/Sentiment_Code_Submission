@@ -11,6 +11,8 @@ This project classifies whether a firm is subject to a securities class-action (
 - **Firm-level financial variables** (size, leverage, accruals, returns, etc.)
 
 Six analyses are structured as self-contained panels, each producing a labelled Excel workbook.
+The revised results reported in the paper (Tables 3, 4, 5, 7 and 8, Figures 2 to 4, and Appendix VIII)
+are produced by `paper_replication.ipynb`.
 
 ---
 
@@ -19,14 +21,24 @@ Six analyses are structured as self-contained panels, each producing a labelled 
 ```
 .
 ├── earnings_call_analysis.ipynb   # Main notebook (all panels)
+├── paper_replication.ipynb        # Revised results reported in the paper
+├── paper_replication.py           # Same code as paper_replication.ipynb, as a Python script
+├── requirements.txt               # Package versions
 ├── README.md                      # This file
-└── outputs/                       # Generated Excel workbooks (created on run)
+├── Financials.csv                 # Financial variables and DROP flag
+├── finalca_master_sentiments.xlsx
+├── finalnonca_master_sentiments.xlsx
+└── outputs/                       # Generated files (created on run)
     ├── Panel A - Financial Predictors.xlsx
     ├── Panel B - Executive Sentiment Plus Financials.xlsx
     ├── Panel C - Analyst Plus Financials.xlsx
     ├── Panel D - Financials Plus Sentiment (Analyst Plus Executive).xlsx
     ├── Cross_Panel_Comparison_A_vs_C.xlsx
-    └── PanelD_Robustness_With_AdaBoost_Analysis.xlsx
+    ├── PanelD_Robustness_With_AdaBoost_Analysis.xlsx
+    ├── Replication_Results.xlsx   # Tables from paper_replication
+    ├── Figure2_ROC.png / .pdf
+    ├── Figure3_PR.png / .pdf
+    └── Figure4_SHAP.png / .pdf
 ```
 
 ---
@@ -52,12 +64,12 @@ positive_score_fin, negative_score_fin, neutral_score_fin
 **Financial columns expected:**
 
 ```
-log_at, sales_growth, ROA, lev, BIGN, LNMAKTCAP, NONDISCTONSV,
+pscore, FPS, log_at, sales_growth, ROA, lev, BIGN, LNMAKTCAP, NONDISCTONSV,
 LNASSETS, accrual_at, std_ret, ret, ret_skew, vol_tot,
 DISC_ACCRUAL, Consv_Accruals
 ```
 
-Default input paths assume **Google Colab** (`/content/`). Edit the `FILE_PATH_*` variables in **Section 1** to match your environment.
+Default input paths in `earnings_call_analysis.ipynb` assume **Google Colab** (`/content/`). Edit the `FILE_PATH_*` variables in **Section 1** to match your environment. `paper_replication.ipynb` reads the files from the repository folder and clones the repository when run in Colab.
 
 ---
 
@@ -71,6 +83,8 @@ Default input paths assume **Google Colab** (`/content/`). Edit the `FILE_PATH_*
 | **D** | Combined sentiment + financials (28 features) | **StratifiedGroupKFold** (K=5, grouped by `companyid`) | `Panel D - Financials Plus Sentiment (Analyst Plus Executive).xlsx` |
 | **Cross-Panel** | A vs C, AdaBoost only | StratifiedKFold (K=5) | `Cross_Panel_Comparison_A_vs_C.xlsx` |
 | **Robustness** | Panel D setup, 4 base-rate scenarios | StratifiedGroupKFold | `PanelD_Robustness_With_AdaBoost_Analysis.xlsx` |
+
+In `paper_replication.ipynb`, Table 5 uses AdaBoost with LM and FinBERT sentiment (6 features per speaker group) and 14 financial variables, with the same CV strategy for each panel.
 
 ### Why StratifiedGroupKFold in Panel D?
 
@@ -93,11 +107,17 @@ SimpleImputer(mean) → StandardScaler → [SelectKBest (tuning only)] → Class
 
 The top 3 compliant models per panel are tuned with `RandomizedSearchCV` (n_iter=30). `SelectKBest(f_classif)` is included in the search grid, testing subsets of 5, 7, 10, 15, and all features simultaneously.
 
+### Nested Cross-Validation (Table 7)
+
+To keep tuning separate from the test data, Table 7 uses nested cross-validation. The outer loop has 25 folds (5 folds repeated 5 times). Within each training fold, an inner 5-fold `RandomizedSearchCV` (n_iter=20) selects the number of features (`SelectKBest`, ANOVA F-test) and the AdaBoost settings. Performance is measured on the held-out outer fold.
+
 ### Feature Importance
 
 Permutation importance (20 repeats) is computed for:
 - The best overall model (all features ranked)
 - Each of the top 3 models at baseline and post-tuning
+
+SHAP values for the Panel C AdaBoost model (Figure 4) show the direction and size of each feature's effect.
 
 ### Statistical Significance
 
@@ -106,6 +126,12 @@ All pairwise model comparisons use:
 - **Wilcoxon signed-rank test** — non-parametric, compares median fold-level accuracy
 
 Significance levels: α = 0.05 and α = 0.10.
+
+Table 8 compares the financial-only and analyst-sentiment models with the **corrected resampled t-test** (Nadeau and Bengio 2003), which adjusts for the overlap between training sets. Panel A uses the 25 nested folds; Panel B uses the default models over 50 splits (5 folds repeated 10 times). ROC-AUC and PR-AUC are computed from out-of-fold predicted probabilities.
+
+### Alternative Boosting Methods (Appendix VIII)
+
+AdaBoost is compared with Gradient Boosting, Histogram Gradient Boosting, XGBoost and LightGBM, each with and without analyst sentiment, over the same 50 splits.
 
 ### Robustness to Class Imbalance
 
@@ -142,25 +168,45 @@ The **Robustness workbook** additionally includes:
 | `AdaBoost_Only_Wilcox` | Wilcoxon tests: AdaBoost across scenarios |
 | `Cross_Best_TTest` | Best-model comparisons across scenarios |
 
+The **Replication workbook** (`Replication_Results.xlsx`) includes:
+
+| Sheet | Contents |
+|-------|----------|
+| `Table3` | Accuracy, precision, recall and F1 of the LM and FinBERT labels |
+| `Table4` | Welch t-tests of analyst and executive sentiment |
+| `Table5` | AdaBoost results, Panels A to D |
+| `Figures2_3_AUC` | ROC-AUC and PR-AUC by panel |
+| `Table7` | Nested cross-validation results |
+| `Table7_feature_selection` | How often each feature is selected across the 25 folds |
+| `Table8` | Paired comparisons, Panels A and B |
+| `Table8A_folds`, `Table8B_folds` | Fold-level results behind Table 8 |
+| `AppendixVIII` | Alternative boosting methods |
+| `Figure4_quartiles` | Predicted lawsuit probability by quartile of the analyst LM measures |
+
 ---
 
 ## Dependencies
 
 ```
-pandas >= 1.5
-numpy >= 1.23
-scikit-learn >= 1.2
-scipy >= 1.9
-matplotlib >= 3.6
+scikit-learn == 1.7.2
+pandas >= 2.0
+numpy >= 1.24
+scipy >= 1.10
+matplotlib >= 3.7
+xgboost >= 2.0
+lightgbm >= 4.0
+shap >= 0.44
 xlsxwriter >= 3.0
-openpyxl >= 3.0
+openpyxl >= 3.1
 ```
 
 Install with:
 
 ```bash
-pip install pandas numpy scikit-learn scipy matplotlib xlsxwriter openpyxl
+pip install -r requirements.txt
 ```
+
+scikit-learn 1.7.2 is needed to reproduce the paper exactly. Panel D uses `StratifiedGroupKFold`, whose fold assignment changed in scikit-learn 1.8, so newer versions give slightly different Panel D results.
 
 ---
 
@@ -177,9 +223,13 @@ Key parameters in **Section 4** of the notebook:
 | `USE_RANDOMIZED` | True | RandomizedSearchCV vs GridSearchCV |
 | `N_ITER_SEARCH` | 30 | Iterations for RandomizedSearchCV |
 
+In `paper_replication.ipynb`, `K` = 5 and `SEED` = 42; the nested search uses n_iter = 20.
+
 ---
 
 ## Notebook Sections
+
+`earnings_call_analysis.ipynb`
 
 | # | Section | Description |
 |---|---------|-------------|
@@ -196,3 +246,17 @@ Key parameters in **Section 4** of the notebook:
 | 10 | Cross-Panel Comparison | Panel A vs C — AdaBoost |
 | 11 | Robustness Analysis | Four base-rate scenarios |
 | 12 | Output Summary | Checklist of generated files |
+
+`paper_replication.ipynb` (and `paper_replication.py`)
+
+| # | Section | Description |
+|---|---------|-------------|
+| 0 | Setup | Package installs and version check |
+| 1 | Data | Load sentiment sheets and financials, drop flagged companies |
+| 2 | Tables 3 and 4 | Sentiment label performance and Welch t-tests |
+| 3 | Table 5 | AdaBoost, Panels A to D |
+| 4 | Figures 2 and 3 | ROC and precision–recall curves |
+| 5 | Tables 7 and 8 | Nested and repeated cross-validation, corrected t-tests |
+| 6 | Appendix VIII | Alternative boosting methods |
+| 7 | Figure 4 | SHAP values for the Panel C model |
+| 8 | Save results | Write `Replication_Results.xlsx` |
